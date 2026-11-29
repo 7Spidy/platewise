@@ -1,8 +1,14 @@
 import React from 'react';
 import { T } from '../tokens.jsx';
 
-export default function PWLeader({ label, value, unit, onClick, right, strong = true }) {
+export default function PWLeader({ label, value, unit, onClick, right, strong = true, wrap = false }) {
   const Tag = onClick ? 'button' : 'div';
+  const labelStyle = wrap
+    ? { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', overflowWrap: 'anywhere', minWidth: 0, flex: '0 1 auto' }
+    : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, flexShrink: 1 };
+  const valueStyle = wrap
+    ? { fontWeight: strong ? 600 : 400, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', minWidth: 0, flexShrink: 0 }
+    : { fontWeight: strong ? 600 : 400, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, flexShrink: 1, maxWidth: '60%' };
   return (
     <Tag
       onClick={onClick}
@@ -12,14 +18,14 @@ export default function PWLeader({ label, value, unit, onClick, right, strong = 
         background: 'none', border: 'none', cursor: onClick ? 'pointer' : 'default',
       }}
     >
-      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, flexShrink: 1 }}>
+      <span style={labelStyle}>
         {label}
       </span>
       <span aria-hidden="true" style={{
         flex: '1 1 auto', minWidth: 12, borderBottom: '2px dotted rgba(23,54,42,0.22)',
         transform: 'translateY(-4px)',
       }} />
-      <span style={{ fontWeight: strong ? 600 : 400, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, flexShrink: 1, maxWidth: '60%' }}>
+      <span style={valueStyle}>
         {value}
         {unit ? <span style={{ color: T.inkMute, fontSize: 15, fontWeight: 400 }}> {unit}</span> : null}
       </span>

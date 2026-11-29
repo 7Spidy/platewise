@@ -83,7 +83,7 @@ export default function PWIngredients({ ingredients, onScale, onRemove, onUnitCh
         return (
           <div key={idx} style={{ display: 'flex', alignItems: 'center', borderBottom: `1px solid ${T.line}` }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <PWLeader label={ing.name} value={ing.quantity} unit={ing.unit} onClick={() => start(idx)} strong={false} />
+              <PWLeader label={ing.name} value={ing.quantity} unit={ing.unit} onClick={() => start(idx)} strong={false} wrap />
             </div>
             <StepButton label={`Decrease ${ing.name}`} disabled={down < step} onClick={() => onScale(idx, down)}>
               {PWIcon2.minus(16, T.ink)}
