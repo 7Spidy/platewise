@@ -4,16 +4,16 @@ import { T } from '../tokens.jsx';
 export default function PWLeader({ label, value, unit, onClick, right, strong = true, wrap = false }) {
   const Tag = onClick ? 'button' : 'div';
   const labelStyle = wrap
-    ? { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', overflowWrap: 'anywhere', minWidth: 0, flex: '0 1 auto' }
+    ? { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', overflowWrap: 'break-word', minWidth: 0, flex: '0 1 auto' }
     : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, flexShrink: 1 };
   const valueStyle = wrap
-    ? { fontWeight: strong ? 600 : 400, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', minWidth: 0, flexShrink: 0 }
+    ? { fontWeight: strong ? 600 : 400, fontVariantNumeric: 'tabular-nums', whiteSpace: 'normal', overflowWrap: 'break-word', minWidth: 0, flex: '0 1 auto' }
     : { fontWeight: strong ? 600 : 400, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, flexShrink: 1, maxWidth: '60%' };
   return (
     <Tag
       onClick={onClick}
       style={{
-        display: 'flex', alignItems: 'baseline', gap: 8, padding: '9px 0', fontSize: 16,
+        display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: wrap ? 'wrap' : 'nowrap', padding: '9px 0', fontSize: 16,
         width: '100%', textAlign: 'left', color: T.ink, fontFamily: T.fontBody,
         background: 'none', border: 'none', cursor: onClick ? 'pointer' : 'default',
       }}
@@ -22,7 +22,7 @@ export default function PWLeader({ label, value, unit, onClick, right, strong = 
         {label}
       </span>
       <span aria-hidden="true" style={{
-        flex: '1 1 auto', minWidth: 12, borderBottom: '2px dotted rgba(23,54,42,0.22)',
+        flex: wrap ? '1 1 0' : '1 1 auto', minWidth: wrap ? 0 : 12, borderBottom: '2px dotted rgba(23,54,42,0.22)',
         transform: 'translateY(-4px)',
       }} />
       <span style={valueStyle}>
