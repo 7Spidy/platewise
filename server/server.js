@@ -10,6 +10,7 @@ import mealsHistoryHandler from '../api/meals-history.js';
 import logAgainHandler from '../api/log-again.js';
 import savedMealsHandler from '../api/saved-meals.js';
 import savedIngredientsHandler from '../api/saved-ingredients.js';
+import syncDailyTotalsHandler from '../api/sync/daily-totals.js';
 
 process.on('unhandledRejection', (reason) => {
   console.error('[unhandledRejection]', reason);
@@ -54,6 +55,7 @@ app.all('/api/meals-history',      wrap((req, res) => mealsHistoryHandler(req, r
 app.all('/api/log-again',          wrap((req, res) => logAgainHandler(req, res)));
 app.all('/api/saved-meals',        wrap((req, res) => savedMealsHandler(req, res)));
 app.all('/api/saved-ingredients',  wrap((req, res) => savedIngredientsHandler(req, res)));
+app.all('/api/sync/daily-totals',  wrap((req, res) => syncDailyTotalsHandler(req, res)));
 
 const PORT = Number(process.env.PORT) || 3001;
 app.listen(PORT, () => {
