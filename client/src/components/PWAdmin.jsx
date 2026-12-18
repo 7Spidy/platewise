@@ -32,6 +32,8 @@ export default function PWAdmin() {
   const [addEmail, setAddEmail]   = useState('');
   const [addMsg, setAddMsg]       = useState('');
   const [grantMap, setGrantMap]   = useState({}); // userId → amount input
+  const [invite, setInvite]       = useState(null); // { email, url } of the latest invite
+  const [copied, setCopied]       = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -68,13 +70,32 @@ export default function PWAdmin() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, action }),
     });
-    if (action === 'approve') {
-      const d = await r.json();
-      if (d.emailSent === false) {
-        setAddMsg(`Approved, but invite email failed to send: ${d.emailError ?? 'unknown error'}`);
-      }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      setAddMsg(d.error ?? 'Something went wrong');
+    } else if (action === 'approve') {
+      showInvite(d);
+      setAddMsg(d.emailSent === false
+        ? `Approved, but the email didn't send: ${d.emailError ?? 'unknown error'}. Copy the link below and send it yourself.`
+        : 'Approved and invite sent!');
     }
     load();
+  }
+
+  function showInvite(d) {
+    setCopied(false);
+    setInvite(d?.inviteUrl ? { email: d.email, url: d.inviteUrl } : null);
+  }
+
+  async function handleCopyInvite() {
+    if (!invite) return;
+    try {
+      await navigator.clipboard.writeText(invite.url);
+      setCopied(true);
+    } catch {
+      // Clipboard can be blocked; select the text so it can be copied by hand.
+      document.getElementById('pw-invite-url')?.select();
+    }
   }
 
   async function handleAddEmail(e) {
@@ -85,12 +106,14 @@ export default function PWAdmin() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: addEmail }),
     });
-    const d = await r.json();
+    const d = await r.json().catch(() => ({}));
     if (!r.ok) {
       setAddMsg(d.error ?? 'Error');
     } else if (d.emailSent === false) {
-      setAddMsg(`Invite created, but email failed to send: ${d.emailError ?? 'unknown error'}`);
+      showInvite(d);
+      setAddMsg(`Invite created, but the email didn't send: ${d.emailError ?? 'unknown error'}. Copy the link below and send it yourself.`);
     } else {
+      showInvite(d);
       setAddMsg('Invite sent!');
     }
     if (r.ok) setAddEmail('');
@@ -296,10 +319,38 @@ export default function PWAdmin() {
           }}>
             Send invite
           </button>
-          {addMsg && (
-            <span style={{ fontSize: 13, color: addMsg === 'Invite sent!' ? T.sageInk : T.danger }}>{addMsg}</span>
-          )}
         </form>
+        {addMsg && (
+          <div style={{ fontSize: 13, marginTop: 10, color: addMsg.endsWith('sent!') ? T.sageInk : T.danger }}>{addMsg}</div>
+        )}
+        {invite && (
+          <div style={{
+            marginTop: 12, background: '#fff', borderRadius: 12, border: `1px solid ${T.line}`,
+            padding: '12px 16px', boxShadow: T.shadowSoft, maxWidth: 560,
+          }}>
+            <div style={{ fontSize: 13, color: T.inkMute, marginBottom: 8 }}>
+              Join link for <span style={{ color: T.ink, fontWeight: 600 }}>{invite.email}</span> · works once, for 48 hours
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input
+                id="pw-invite-url"
+                readOnly
+                value={invite.url}
+                onFocus={(e) => e.target.select()}
+                style={{
+                  flex: 1, minWidth: 200, padding: '8px 10px', borderRadius: 8,
+                  border: `1.5px solid ${T.line}`, fontSize: 13, fontFamily: T.fontBody, color: T.ink, background: T.bg,
+                }}
+              />
+              <button type="button" onClick={handleCopyInvite} style={{
+                background: T.sage, color: '#fff', border: 'none', borderRadius: 8,
+                padding: '8px 14px', fontSize: 13, cursor: 'pointer', fontFamily: T.fontBody, fontWeight: 600,
+              }}>
+                {copied ? 'Copied' : 'Copy invite link'}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Feedback */}
         {sectionHead('Feedback')}

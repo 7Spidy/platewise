@@ -2,6 +2,13 @@ import { sql } from '@vercel/postgres';
 import { requireAdmin, generateToken } from '../../lib/auth.js';
 import { sendInviteEmail } from '../../lib/mailer.js';
 
+// Builds the join link. Falls back to the request's own host when
+// APP_BASE_URL is not set, so the link never starts with "undefined".
+function inviteUrl(req, rawToken) {
+  const base = (process.env.APP_BASE_URL || `https://${req.headers.host}`).replace(/\/+$/, '');
+  return `${base}/invite?token=${rawToken}`;
+}
+
 export default async function handler(req, res) {
   const rawSlug = req.query.slug ?? req.query['...slug'];
   const slug = Array.isArray(rawSlug) ? rawSlug : (rawSlug ? [rawSlug] : []);
@@ -104,16 +111,22 @@ export default async function handler(req, res) {
         const { raw, hash } = generateToken();
         const expires = new Date(Date.now() + 48 * 60 * 60 * 1000);
         await sql`insert into invite_tokens (email, token_hash, expires_at) values (${rows[0].email}, ${hash}, ${expires.toISOString()})`;
-        const url = `${process.env.APP_BASE_URL}/invite?token=${raw}`;
+        const url = inviteUrl(req, raw);
         const emailResult = await sendInviteEmail(rows[0].email, url).catch((err) => {
           console.error('sendInviteEmail failed:', err);
           return { error: true, message: err?.message || 'Email send failed' };
         });
-        if (emailResult?.error) {
-          return res.status(200).json({ ok: true, emailSent: false, emailError: emailResult.message });
-        }
+        // The raw token is never stored, so this response is the admin's only
+        // chance to see the link. Return it whether or not the email went out.
+        return res.status(200).json({
+          ok: true,
+          email: rows[0].email,
+          inviteUrl: url,
+          emailSent: !emailResult?.error,
+          ...(emailResult?.error && { emailError: emailResult.message }),
+        });
       }
-      return res.status(200).json({ ok: true, emailSent: true });
+      return res.status(200).json({ ok: true });
     } catch (err) {
       console.error('POST /api/admin/waitlist failed:', err);
       return res.status(500).json({ error: 'Something went wrong' });
@@ -131,12 +144,18 @@ export default async function handler(req, res) {
       const { raw, hash } = generateToken();
       const expires = new Date(Date.now() + 48 * 60 * 60 * 1000);
       await sql`insert into invite_tokens (email, token_hash, expires_at) values (${normalized}, ${hash}, ${expires.toISOString()})`;
-      const url = `${process.env.APP_BASE_URL}/invite?token=${raw}`;
+      const url = inviteUrl(req, raw);
       const emailResult = await sendInviteEmail(normalized, url).catch((err) => {
         console.error('sendInviteEmail failed:', err);
         return { error: true, message: err?.message || 'Email send failed' };
       });
-      return res.status(201).json({ ok: true, emailSent: !emailResult?.error, ...(emailResult?.error && { emailError: emailResult.message }) });
+      return res.status(201).json({
+        ok: true,
+        email: normalized,
+        inviteUrl: url,
+        emailSent: !emailResult?.error,
+        ...(emailResult?.error && { emailError: emailResult.message }),
+      });
     } catch (err) {
       console.error('POST /api/admin/whitelist failed:', err);
       return res.status(500).json({ error: 'Something went wrong' });
