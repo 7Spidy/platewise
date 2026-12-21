@@ -15,6 +15,9 @@
     },
     "api/admin/[...slug].js": {
       "maxDuration": 10
+    },
+    "api/sync/daily-totals.js": {
+      "maxDuration": 10
     }
   },
   "rewrites": [
