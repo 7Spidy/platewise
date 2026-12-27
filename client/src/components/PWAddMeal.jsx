@@ -1,6 +1,7 @@
 // client/src/components/PWAddMeal.jsx — Capture
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { T, PWIcon2, compressImage } from '../tokens.jsx';
+import { cameraWasBlocked } from '../lib/camera.js';
 import PWFactLoader from './PWFactLoader.jsx';
 import PWPlate from '../ui/PWPlate.jsx';
 import PWPills from '../ui/PWPills.jsx';
@@ -20,6 +21,7 @@ function detectMealType() {
 export default function PWAddMeal({ onClose, onAnalyzed }) {
   const cameraInputRef  = useRef(null);
   const libraryInputRef = useRef(null);
+  const cameraTappedAt  = useRef(null);
   const [mode, setMode]           = useState('photo');
   const [title, setTitle]         = useState('');
   const [details, setDetails]     = useState('');
@@ -31,12 +33,29 @@ export default function PWAddMeal({ onClose, onAnalyzed }) {
   const [error, setError]         = useState(null);
   const [limitAt, setLimitAt]     = useState(null); // ISO string once the scan limit is hit
 
+  const [cameraBlocked, setCameraBlocked] = useState(false);
+
   const ready = !!title.trim();
+
+  // React 18 has no onCancel for file inputs, so listen on the element itself.
+  useEffect(() => {
+    const input = cameraInputRef.current;
+    const onCancel = () => setCameraBlocked(cameraWasBlocked(cameraTappedAt.current, performance.now()));
+    input.addEventListener('cancel', onCancel);
+    return () => input.removeEventListener('cancel', onCancel);
+  }, []);
+
+  const openCamera = () => {
+    setCameraBlocked(false);
+    cameraTappedAt.current = performance.now();
+    cameraInputRef.current?.click();
+  };
 
   const onFile = async (e) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
+    setCameraBlocked(false);
     const preview = URL.createObjectURL(f);
     try {
       const { base64, mimeType: mt } = await compressImage(f);
@@ -128,16 +147,17 @@ export default function PWAddMeal({ onClose, onAnalyzed }) {
               {photo ? (
                 <>
                   <PWPlate src={photo} name={title} size={250} alt="Your meal" />
-                  <PWButton variant="soft" onClick={() => cameraInputRef.current?.click()} style={{ background: '#fff', height: 48, fontSize: 16 }}>
+                  <PWButton variant="soft" onClick={openCamera} style={{ background: '#fff', height: 48, fontSize: 16 }}>
                     Retake
                   </PWButton>
                 </>
               ) : (
                 <div style={{ position: 'relative', width: 280, height: 280, display: 'grid', placeItems: 'center', maxWidth: '100%' }}>
-                  <svg width="100%" height="100%" viewBox="0 0 280 280" aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
+                  <svg width="100%" height="100%" viewBox="0 0 280 280" aria-hidden="true"
+                    style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
                     <circle cx="140" cy="140" r="136" fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="3 9" strokeLinecap="round" />
                   </svg>
-                  <button onClick={() => cameraInputRef.current?.click()} aria-label="Take photo" style={{
+                  <button onClick={openCamera} aria-label="Take photo" style={{
                     background: 'none', border: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column',
                     alignItems: 'center', gap: 12, fontFamily: T.fontBody, color: T.ink, fontSize: 16, fontWeight: 600,
                   }}>
@@ -152,6 +172,11 @@ export default function PWAddMeal({ onClose, onAnalyzed }) {
                 </div>
               )}
             </div>
+            {cameraBlocked && (
+              <div role="alert" style={{ background: T.dangerTint, color: T.danger, borderRadius: 14, padding: '12px 16px', fontSize: 15, lineHeight: 1.45 }}>
+                Your browser didn't open the camera. On Android, go to Settings, Apps, Chrome, Permissions and allow Camera. You can also choose a photo below.
+              </div>
+            )}
             <PWButton variant="secondary" onClick={() => libraryInputRef.current?.click()} style={{ width: '100%' }}>
               Choose from photos
             </PWButton>
