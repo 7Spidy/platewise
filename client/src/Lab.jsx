@@ -28,10 +28,10 @@ export default function Lab() {
   const Screen = which === 'before' ? Old : New;
   return (
     <div style={{ display: 'flex', gap: 16 }}>
-      <div style={{ width: 360, height: '100vh', overflow: 'auto', borderRight: '1px solid #ccc' }}>
+      <div style={{ width: window.innerWidth < 500 ? '100%' : 480, height: '100vh', overflow: 'auto' }}>
         <Screen onClose={() => add('closed')} onAnalyzed={() => add('analysed')} />
       </div>
-      <div data-testid="log" style={{ fontSize: 14, padding: 12 }}>
+      <div data-testid="log" style={{ fontSize: 14, padding: 12, display: window.innerWidth < 500 ? 'none' : 'block' }}>
         <p>version: {which}</p><p>centre of the button is: {hit}</p>
         {log.map((l, i) => <p key={i}>{i + 1}. {l}</p>)}
       </div>

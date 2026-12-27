@@ -1,0 +1,17 @@
+name: Lab
+on: { push: { branches: ['lab/**'] } }
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm --prefix client install && npm --prefix client run build
+      - run: npm install --no-save playwright-core
+      - run: |
+          npm --prefix client run preview -- --port 4173 &
+          sleep 4
+          node lab/e2e.mjs
